@@ -1,0 +1,57 @@
+<%
+  const rawMax = Math.max(100000, ...series.flatMap(s => [s.masuk, s.keluar]));
+  const stepUnit = rawMax >= 2000000 ? 500000 : 250000;
+  const maxVal = Math.ceil(rawMax / stepUnit) * stepUnit;
+  const chartH = 192;
+  const chartW = Math.max(512, series.length * 80 + 64);
+  const padL = 56;
+  const padR = 16;
+  const padT = 16;
+  const padB = 32;
+  const plotH = chartH - padT - padB;
+  const plotW = chartW - padL - padR;
+  const groupW = plotW / Math.max(1, series.length);
+
+  function shortRp(v) {
+    if (v === 0) return '0';
+    if (v >= 1000000) return (v / 1000000).toFixed(1).replace('.0', '') + ' jt';
+    return Math.round(v / 1000) + ' rb';
+  }
+
+  const totalMasukSeries = series.reduce((a, b) => a + b.masuk, 0);
+  const totalKeluarSeries = series.reduce((a, b) => a + b.keluar, 0);
+  const netSeries = totalMasukSeries - totalKeluarSeries;
+%>
+<figure class="chart-figure">
+  <svg viewBox="0 0 <%= chartW %> <%= chartH %>" width="100%" role="img" aria-label="Grafik arus kas masuk dan keluar 6 bulan terakhir" class="chart-svg">
+    <% [0, 0.5, 1].forEach((ratio) => {
+      const y = padT + plotH * (1 - ratio);
+      const tickVal = Math.round(maxVal * ratio);
+    %>
+      <line x1="<%= padL %>" y1="<%= y %>" x2="<%= chartW - padR %>" y2="<%= y %>" stroke="rgba(23, 26, 24, 0.08)" stroke-width="1" stroke-dasharray="<%= ratio === 0 ? 'none' : '4 4' %>"/>
+      <text x="<%= padL - 8 %>" y="<%= y + 4 %>" text-anchor="end" font-size="11" fill="#525854"><%= shortRp(tickVal) %></text>
+    <% }); %>
+
+    <% series.forEach((s, idx) => {
+      const xCenter = padL + idx * groupW + groupW / 2;
+      const barW = Math.min(20, groupW * 0.28);
+      const hIn = Math.max(4, Math.round((s.masuk / maxVal) * plotH));
+      const hOut = Math.max(4, Math.round((s.keluar / maxVal) * plotH));
+      const yIn = padT + plotH - hIn;
+      const yOut = padT + plotH - hOut;
+    %>
+      <rect x="<%= xCenter - barW - 2 %>" y="<%= yIn %>" width="<%= barW %>" height="<%= hIn %>" rx="4" fill="#6D4C2F">
+        <title><%= s.label %> Masuk: <%= formatRupiah(s.masuk) %></title>
+      </rect>
+      <rect x="<%= xCenter + 2 %>" y="<%= yOut %>" width="<%= barW %>" height="<%= hOut %>" rx="4" fill="#B9C2BC">
+        <title><%= s.label %> Keluar: <%= formatRupiah(s.keluar) %></title>
+      </rect>
+      <text x="<%= xCenter %>" y="<%= chartH - 8 %>" text-anchor="middle" font-size="11" fill="#525854"><%= s.label %></text>
+    <% }); %>
+  </svg>
+  <figcaption class="chart-legend">
+    <span class="legend-item"><span class="legend-swatch swatch-in"></span>Kas masuk</span>
+    <span class="legend-item"><span class="legend-swatch swatch-out"></span>Kas keluar</span>
+    <span class="text-muted">Selisih bersih periode grafik: <strong class="num"><%= formatRupiah(netSeries) %></strong></span>
+  </figcaption>
+</figure>

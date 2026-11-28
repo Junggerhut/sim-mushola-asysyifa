@@ -1,0 +1,115 @@
+<%- include('partials/shell-start') %>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Persetujuan biaya</h1>
+    <p class="page-subtitle">Wajib untuk pengeluaran di atas <strong class="num"><%= formatRupiah(approvalThreshold) %></strong></p>
+  </div>
+</div>
+
+<nav class="tab-bar" aria-label="Filter status pengajuan">
+  <a href="/pengajuan?status=semua" class="tab-item <%= statusFilter === 'semua' ? 'is-active' : '' %>">Semua pengajuan</a>
+  <a href="/pengajuan?status=menunggu" class="tab-item <%= statusFilter === 'menunggu' ? 'is-active' : '' %>">Menunggu keputusan</a>
+  <a href="/pengajuan?status=disetujui" class="tab-item <%= statusFilter === 'disetujui' ? 'is-active' : '' %>">Disetujui</a>
+  <a href="/pengajuan?status=ditolak" class="tab-item <%= statusFilter === 'ditolak' ? 'is-active' : '' %>">Ditolak</a>
+</nav>
+
+<section class="split-grid" style="align-items:start;">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 class="sheet-title">Daftar pengajuan kebutuhan (<%= rows.length %>)</h2>
+        <p class="sheet-sub">Status persetujuan dan realisasi kas keluar.</p>
+      </div>
+    </div>
+
+    <% if (rows.length === 0) { %>
+      <div class="empty-state">
+        <p>Belum ada data pengajuan untuk status "<%= statusFilter %>".</p>
+        <a href="/pengajuan?status=semua" class="btn btn-secondary">Tampilkan semua</a>
+      </div>
+    <% } else { %>
+      <div class="sheet-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Keperluan dan pengaju</th>
+              <th class="text-right">Perkiraan</th>
+              <th>Status</th>
+              <th>Tindakan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% rows.forEach((p) => { %>
+              <tr>
+                <td class="num"><%= formatTanggalID(p.tanggal) %></td>
+                <td>
+                  <div><strong><%= p.keperluan %></strong></div>
+                  <div class="sub-meta">
+                    Oleh <%= p.pengaju_nama %>
+                    <% if (p.penyetuju_nama) { %>
+                      | Diputuskan <%= p.penyetuju_nama %> (<%= formatTanggalID(p.tgl_keputusan) %>)
+                    <% } %>
+                  </div>
+                </td>
+                <td class="text-right num"><strong><%= formatRupiah(p.perkiraan_biaya) %></strong></td>
+                <td>
+                  <% if (p.status === 'menunggu') { %>
+                    <span class="status-tag tag-warn"><span class="status-dot" aria-hidden="true"></span>Menunggu</span>
+                  <% } else if (p.status === 'disetujui') { %>
+                    <span class="status-tag tag-ok"><span class="status-dot" aria-hidden="true"></span>Disetujui</span>
+                  <% } else { %>
+                    <span class="status-tag tag-err"><span class="status-dot" aria-hidden="true"></span>Ditolak</span>
+                  <% } %>
+                </td>
+                <td>
+                  <% if (p.status === 'menunggu' && user.role === 'ketua') { %>
+                    <div class="inline-actions">
+                      <form method="POST" action="/pengajuan/<%= p.id %>/keputusan">
+                        <input type="hidden" name="keputusan" value="disetujui">
+                        <button type="submit" class="btn btn-secondary btn-sm">Setujui</button>
+                      </form>
+                      <form method="POST" action="/pengajuan/<%= p.id %>/keputusan" data-confirm="Tolak pengajuan ini?">
+                        <input type="hidden" name="keputusan" value="ditolak">
+                        <button type="submit" class="btn btn-danger btn-sm">Tolak</button>
+                      </form>
+                    </div>
+                  <% } else if (p.status === 'disetujui' && p.kode_transaksi) { %>
+                    <span class="status-tag tag-info num"><span class="status-dot" aria-hidden="true"></span><%= p.kode_transaksi %></span>
+                  <% } else if (p.status === 'disetujui' && (user.role === 'bendahara' || user.role === 'ketua')) { %>
+                    <a href="/transaksi/keluar?pengajuan_id=<%= p.id %>" class="btn btn-secondary btn-sm">Realisasikan kas</a>
+                  <% } else { %>
+                    <span class="text-muted">-</span>
+                  <% } %>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="sheet sheet-pad">
+    <div style="margin-bottom:var(--s-4);">
+      <h2 class="sheet-title">Ajukan kebutuhan baru</h2>
+      <p class="sheet-sub">Permintaan pembelian perlengkapan atau biaya perbaikan fasilitas.</p>
+    </div>
+    <form method="POST" action="/pengajuan" class="form-grid form-grid-single">
+      <div class="field">
+        <label for="pg-tanggal">Tanggal pengajuan</label>
+        <input type="date" id="pg-tanggal" name="tanggal" value="<%= today %>" required>
+      </div>
+      <div class="field">
+        <label for="pg-keperluan">Uraian keperluan</label>
+        <textarea id="pg-keperluan" name="keperluan" maxlength="200" placeholder="Mis. Pembelian 2 mikrofon nirkabel untuk imam" required></textarea>
+      </div>
+      <div class="field">
+        <label for="pg-biaya">Perkiraan biaya (Rp)</label>
+        <input type="number" id="pg-biaya" name="perkiraan_biaya" min="1000" step="1000" placeholder="Mis. 250000" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Kirim pengajuan</button>
+    </form>
+  </div>
+</section>
+<%- include('partials/shell-end') %>

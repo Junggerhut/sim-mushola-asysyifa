@@ -1,0 +1,28 @@
+{
+  "name": "sim-mushola-asysyifa",
+  "version": "1.0.0",
+  "description": "Sistem Informasi Manajemen Berbasis ERP Sederhana untuk Pengelolaan Keuangan dan Inventaris Mushola Asy-Syifa",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node db/seed.js",
+    "verify": "node tests/verify.js"
+  },
+  "keywords": [
+    "sim",
+    "erp",
+    "mushola",
+    "keuangan",
+    "inventaris"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "helmet": "^8.1.0",
+    "multer": "^1.4.5-lts.2",
+    "mysql2": "^3.14.0"
+  }
+}

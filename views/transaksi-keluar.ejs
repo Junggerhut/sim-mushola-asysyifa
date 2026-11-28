@@ -1,0 +1,92 @@
+<%- include('partials/shell-start') %>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Catat kas keluar</h1>
+    <p class="page-subtitle">Saldo kas tersedia: <strong class="num"><%= formatRupiah(saldoInfo.saldo) %></strong>. Pengeluaran di atas <strong class="num"><%= formatRupiah(approvalThreshold) %></strong> wajib memiliki pengajuan berstatus Disetujui.</p>
+  </div>
+  <a href="/transaksi" class="btn btn-secondary">Kembali ke buku kas</a>
+</div>
+
+<section class="sheet sheet-pad form-sheet">
+  <form id="form-kas-keluar" method="POST" action="/transaksi/keluar" enctype="multipart/form-data" class="form-grid">
+    <div class="field">
+      <label for="tanggal">Tanggal pengeluaran</label>
+      <input type="date" id="tanggal" name="tanggal" value="<%= today %>" required>
+    </div>
+    <div class="field">
+      <label for="kategori_id">Kategori pengeluaran</label>
+      <select id="kategori_id" name="kategori_id" required>
+        <% categories.forEach((c) => { %>
+          <option value="<%= c.id %>"><%= c.nama %></option>
+        <% }); %>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="jumlah">Nominal pengeluaran (Rp)</label>
+      <input type="number" id="jumlah" name="jumlah" min="100" step="500" value="<%= prefillRow ? prefillRow.perkiraan_biaya : '' %>" placeholder="Mis. 150000" required>
+    </div>
+
+    <div class="field">
+      <label for="pengajuan_id">Pengajuan disetujui (wajib jika &gt; <%= formatRupiah(approvalThreshold) %>)</label>
+      <select id="pengajuan_id" name="pengajuan_id">
+        <option value="">Tidak ditautkan (khusus &lt;= <%= formatRupiah(approvalThreshold) %>)</option>
+        <% approvedPengajuan.forEach((p) => { %>
+          <option
+            value="<%= p.id %>"
+            data-biaya="<%= p.perkiraan_biaya %>"
+            data-keperluan="<%= p.keperluan %>"
+            <%= prefillRow && prefillRow.id === p.id ? 'selected' : '' %>>
+            #<%= p.id %> - <%= p.keperluan %> (<%= formatRupiah(p.perkiraan_biaya) %>)
+          </option>
+        <% }); %>
+      </select>
+    </div>
+
+    <div id="approval-notice" class="alert alert-warning field-full" hidden>
+      <span>Nominal di atas <%= formatRupiah(approvalThreshold) %> memerlukan pengajuan berstatus Disetujui dari Ketua Takmir.</span>
+    </div>
+
+    <div class="field field-full">
+      <label for="keterangan">Keterangan pengeluaran</label>
+      <input type="text" id="keterangan" name="keterangan" maxlength="255" value="<%= prefillRow ? prefillRow.keperluan : '' %>" placeholder="Mis. Pembelian 2 mikrofon nirkabel imam" required>
+    </div>
+
+    <div class="field field-full">
+      <label for="bukti_nota">Foto nota atau kuitansi (opsional, JPG/PNG/WEBP maks 5 MB)</label>
+      <input type="file" id="bukti_nota" name="bukti_nota" accept="image/jpeg,image/png,image/webp">
+    </div>
+
+    <div class="field field-full">
+      <label class="checkbox-row" for="is_pembelian_aset">
+        <input type="checkbox" id="is_pembelian_aset" name="is_pembelian_aset" value="1">
+        <span>Pengeluaran ini adalah pembelian aset (otomatis menambah Inventaris kode INV-nnn)</span>
+      </label>
+
+      <div id="aset-fields" class="asset-subpanel form-grid" hidden>
+        <div class="field field-full">
+          <label for="nama_barang">Nama aset atau barang</label>
+          <input type="text" id="nama_barang" name="nama_barang" placeholder="Mis. Mikrofon nirkabel">
+        </div>
+        <div class="field">
+          <label for="jumlah_aset">Jumlah unit</label>
+          <input type="number" id="jumlah_aset" name="jumlah_aset" min="1" value="1">
+        </div>
+        <div class="field">
+          <label for="tahun_perolehan">Tahun perolehan</label>
+          <input type="number" id="tahun_perolehan" name="tahun_perolehan" min="2000" max="2100" value="2026">
+        </div>
+        <div class="field field-full">
+          <label for="lokasi">Lokasi penempatan</label>
+          <input type="text" id="lokasi" name="lokasi" placeholder="Mis. Ruang utama">
+        </div>
+      </div>
+    </div>
+
+    <div class="field field-full form-actions">
+      <a href="/transaksi" class="btn btn-secondary">Batal</a>
+      <button type="submit" class="btn btn-primary">Simpan kas keluar</button>
+    </div>
+  </form>
+</section>
+<%- include('partials/shell-end') %>

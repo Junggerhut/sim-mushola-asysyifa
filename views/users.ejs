@@ -1,0 +1,85 @@
+<%- include('partials/shell-start') %>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Kelola pengguna</h1>
+  </div>
+  <div class="header-actions">
+    <a href="/users/baru" class="btn btn-primary">+ Tambah pengguna</a>
+  </div>
+</div>
+
+<section class="sheet">
+  <div class="sheet-head">
+    <div>
+      <h2 class="sheet-title">Daftar akun pengurus (<%= users.length %>)</h2>
+    </div>
+  </div>
+
+  <div class="sheet-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Nama lengkap</th>
+          <th>Username</th>
+          <th>Peran</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% users.forEach((u) => { %>
+          <tr>
+            <td><strong><%= u.nama %></strong></td>
+            <td><span class="code-id"><%= u.username %></span></td>
+            <td><%= roleLabels[u.role] || u.role %></td>
+            <td>
+              <span class="status-tag <%= u.aktif ? 'tag-ok' : 'tag-err' %>">
+                <span class="status-dot" aria-hidden="true"></span>
+                <%= u.aktif ? 'Aktif' : 'Nonaktif' %>
+              </span>
+            </td>
+            <td>
+              <div class="inline-actions">
+                <% if (u.id !== user.id) { %>
+                  <form method="POST" action="/users/<%= u.id %>/toggle">
+                    <button type="submit" class="btn btn-sm <%= u.aktif ? 'btn-danger' : 'btn-secondary' %>">
+                      <%= u.aktif ? 'Nonaktifkan' : 'Aktifkan' %>
+                    </button>
+                  </form>
+                <% } else { %>
+                  <span class="status-tag tag-info"><span class="status-dot" aria-hidden="true"></span>Akun Anda</span>
+                <% } %>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  data-dialog-open="dialog-reset-pw"
+                  data-action="/users/<%= u.id %>/reset-password"
+                  data-title="Reset kata sandi: <%= u.nama %>">
+                  Reset sandi
+                </button>
+              </div>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<dialog id="dialog-reset-pw" aria-labelledby="reset-pw-title">
+  <div class="dialog-head">
+    <h2 id="reset-pw-title" class="sheet-title" data-dialog-title>Reset kata sandi</h2>
+    <button type="button" class="btn btn-secondary btn-sm" data-dialog-close aria-label="Tutup dialog">Tutup</button>
+  </div>
+  <form method="POST" action="" class="dialog-body">
+    <div class="field">
+      <label for="reset-pw-input">Kata sandi baru (min. 6 karakter)</label>
+      <input type="password" id="reset-pw-input" name="password" minlength="6" required>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-secondary" data-dialog-close>Batal</button>
+      <button type="submit" class="btn btn-primary">Simpan kata sandi</button>
+    </div>
+  </form>
+</dialog>
+<%- include('partials/shell-end') %>

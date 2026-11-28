@@ -1,0 +1,253 @@
+<%- include('partials/shell-start') %>
+<div class="page-header no-print">
+  <div>
+    <h1 class="page-title">Laporan</h1>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-primary" data-print-btn>Cetak / Simpan PDF</button>
+  </div>
+</div>
+
+<nav class="tab-bar no-print" aria-label="Pilih jenis laporan">
+  <% if (allowedTabs.includes('kas')) { %>
+    <a href="/laporan?tab=kas&bulan=<%= selectedYm %>" class="tab-item <%= tab === 'kas' ? 'is-active' : '' %>">Laporan kas bulanan</a>
+  <% } %>
+  <a href="/laporan?tab=aset&bulan=<%= selectedYm %>" class="tab-item <%= tab === 'aset' ? 'is-active' : '' %>">Rekapitulasi aset</a>
+  <a href="/laporan?tab=peminjaman&bulan=<%= selectedYm %>" class="tab-item <%= tab === 'peminjaman' ? 'is-active' : '' %>">Laporan peminjaman</a>
+</nav>
+
+<% if (tab !== 'aset') { %>
+  <form method="GET" action="/laporan" class="toolbar no-print">
+    <input type="hidden" name="tab" value="<%= tab %>">
+    <div class="field">
+      <label for="lap-bulan">Periode laporan</label>
+      <select id="lap-bulan" name="bulan">
+        <% months.forEach((m) => { %>
+          <option value="<%= m %>" <%= m === selectedYm ? 'selected' : '' %>><%= formatBulanTahun(m) %></option>
+        <% }); %>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary">Tampilkan</button>
+  </form>
+<% } %>
+
+<section class="sheet">
+  <div class="print-kop">
+    <div style="font-size:15pt; font-weight:500;">Mushola Asy-Syifa</div>
+    <div style="font-size:10pt;">Perumahan Sendangmulyo, Jl. Bukit Kemuning 8, Kota Semarang, Jawa Tengah</div>
+  </div>
+
+  <% if (tab === 'kas') { %>
+    <div class="sheet-head">
+      <div>
+        <h2 class="sheet-title">Laporan kas bulanan</h2>
+        <p class="sheet-sub">Periode: <%= formatBulanTahun(selectedYm) %></p>
+      </div>
+    </div>
+
+    <div class="sheet-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Kode</th>
+            <th>Uraian</th>
+            <th>Kategori</th>
+            <th class="text-right">Masuk (Rp)</th>
+            <th class="text-right">Keluar (Rp)</th>
+            <th class="text-right">Saldo (Rp)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>-</td>
+            <td>-</td>
+            <td><strong>Saldo awal periode <%= formatBulanTahun(selectedYm) %></strong></td>
+            <td>-</td>
+            <td class="text-right">-</td>
+            <td class="text-right">-</td>
+            <td class="text-right num"><strong><%= formatRupiah(ledger.saldoAwal) %></strong></td>
+          </tr>
+          <% ledger.rows.forEach((r) => { %>
+            <tr>
+              <td class="num"><%= formatTanggalID(r.tanggal) %></td>
+              <td class="num"><%= r.kode_transaksi %></td>
+              <td><%= r.keterangan %></td>
+              <td><%= r.kategori_nama %></td>
+              <td class="text-right num"><%= r.jenis === 'masuk' ? formatRupiah(r.jumlah) : '-' %></td>
+              <td class="text-right num"><%= r.jenis === 'keluar' ? formatRupiah(r.jumlah) : '-' %></td>
+              <td class="text-right num"><%= formatRupiah(r.saldo_berjalan) %></td>
+            </tr>
+          <% }); %>
+          <tr class="row-summary">
+            <td colspan="4">Jumlah periode <%= formatBulanTahun(selectedYm) %></td>
+            <td class="text-right num"><%= formatRupiah(ledger.totalMasuk) %></td>
+            <td class="text-right num"><%= formatRupiah(ledger.totalKeluar) %></td>
+            <td class="text-right num"><%= formatRupiah(ledger.saldoAkhir) %></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sheet-pad">
+      <h3 class="sheet-title" style="margin-bottom:var(--s-3);">Ringkasan per kategori</h3>
+      <div class="report-summary-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Kategori</th>
+              <th>Jenis</th>
+              <th class="text-right">Jumlah</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% ledger.kategoriRingkasan.forEach((k) => { %>
+              <tr>
+                <td><%= k.nama %></td>
+                <td><%= k.jenis === 'masuk' ? 'Masuk' : 'Keluar' %></td>
+                <td class="text-right num"><%= formatRupiah(k.total) %></td>
+              </tr>
+            <% }); %>
+            <tr class="row-summary">
+              <td colspan="2">Saldo akhir periode</td>
+              <td class="text-right num"><%= formatRupiah(ledger.saldoAkhir) %></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } else if (tab === 'aset') { %>
+    <div class="sheet-head">
+      <div>
+        <h2 class="sheet-title">Laporan rekapitulasi aset inventaris</h2>
+        <p class="sheet-sub">Total <%= assets.counts.totalUnit %> unit dalam <%= assets.counts.totalJenis %> jenis barang.</p>
+      </div>
+    </div>
+
+    <div class="sheet-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Nama barang</th>
+            <th class="text-right">Jml</th>
+            <th>Tahun</th>
+            <th>Sumber</th>
+            <th>Kondisi</th>
+            <th>Lokasi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% assets.items.forEach((a) => { %>
+            <tr>
+              <td class="num"><%= a.kode_barang %></td>
+              <td><%= a.nama_barang %></td>
+              <td class="text-right num"><%= a.jumlah %></td>
+              <td class="num"><%= a.tahun_perolehan %></td>
+              <td><%= a.sumber === 'beli' ? 'Beli' : 'Wakaf' %></td>
+              <td><%= a.kondisi === 'baik' ? 'Baik' : (a.kondisi === 'rusak ringan' ? 'Rusak ringan' : 'Rusak berat') %></td>
+              <td><%= a.lokasi %></td>
+            </tr>
+          <% }); %>
+          <tr class="row-summary">
+            <td colspan="2">Total unit</td>
+            <td class="text-right num"><%= assets.counts.totalUnit %></td>
+            <td colspan="4"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <% const denom = Math.max(1, assets.counts.totalUnit); %>
+    <div class="sheet-pad">
+      <div class="report-summary-table" style="margin-top:0;">
+        <table>
+          <thead>
+            <tr>
+              <th>Kondisi</th>
+              <th class="text-right">Jumlah unit</th>
+              <th class="text-right">Persentase</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Baik</td>
+              <td class="text-right num"><%= assets.counts.baik %></td>
+              <td class="text-right num"><%= ((assets.counts.baik / denom) * 100).toFixed(1) %>%</td>
+            </tr>
+            <tr>
+              <td>Rusak ringan</td>
+              <td class="text-right num"><%= assets.counts['rusak ringan'] %></td>
+              <td class="text-right num"><%= ((assets.counts['rusak ringan'] / denom) * 100).toFixed(1) %>%</td>
+            </tr>
+            <tr>
+              <td>Rusak berat</td>
+              <td class="text-right num"><%= assets.counts['rusak berat'] %></td>
+              <td class="text-right num"><%= ((assets.counts['rusak berat'] / denom) * 100).toFixed(1) %>%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } else { %>
+    <div class="sheet-head">
+      <div>
+        <h2 class="sheet-title">Laporan peminjaman aset</h2>
+        <p class="sheet-sub">Periode: <%= formatBulanTahun(selectedYm) %> | Total <%= loanStats.total %> kali (Dikembalikan: <%= loanStats.dikembalikan %>, Masih dipinjam: <%= loanStats.dipinjam %>)</p>
+      </div>
+    </div>
+
+    <% if (peminjamanRows.length === 0) { %>
+      <div class="empty-state">
+        <p>Belum ada catatan peminjaman aset pada periode <%= formatBulanTahun(selectedYm) %>.</p>
+      </div>
+    <% } else { %>
+      <div class="sheet-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Barang</th>
+              <th>Peminjam</th>
+              <th>Tgl pinjam</th>
+              <th>Rencana kembali</th>
+              <th>Tgl kembali</th>
+              <th>Kondisi kembali</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% peminjamanRows.forEach((p, idx) => { %>
+              <tr>
+                <td class="num"><%= idx + 1 %></td>
+                <td><%= p.nama_barang %> (<%= p.jumlah %>)</td>
+                <td><%= p.peminjam %></td>
+                <td class="num"><%= formatTanggalID(p.tgl_pinjam) %></td>
+                <td class="num"><%= formatTanggalID(p.tgl_kembali_rencana) %></td>
+                <td class="num"><%= formatTanggalID(p.tgl_kembali) %></td>
+                <td><%= p.kondisi_kembali ? p.kondisi_kembali : '-' %></td>
+                <td><%= p.status === 'dipinjam' ? 'Dipinjam' : 'Dikembalikan' %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  <% } %>
+
+  <div class="print-signatures">
+    <div>
+      <div>Mengetahui,</div>
+      <div>Ketua Takmir</div>
+      <div class="sig-space"></div>
+      <div><strong>( <%= ketuaNama %> )</strong></div>
+    </div>
+    <div>
+      <div>Semarang, <%= formatBulanTahun(selectedYm) %></div>
+      <div>Bendahara</div>
+      <div class="sig-space"></div>
+      <div><strong>( <%= bendaharaNama %> )</strong></div>
+    </div>
+  </div>
+</section>
+<%- include('partials/shell-end') %>

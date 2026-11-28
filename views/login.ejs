@@ -1,0 +1,58 @@
+<%- include('partials/head') %>
+<div class="login-shell">
+  <aside class="login-aside">
+    <div class="login-aside-copy">
+      <h1 class="login-aside-title">Mushola Asy-Syifa</h1>
+      <p class="login-aside-desc">
+        Pencatatan kas infak, persetujuan pengeluaran operasional, inventaris wakaf dan pembelian, serta sirkulasi peminjaman perlengkapan ibadah dalam satu buku besar terpadu.
+      </p>
+    </div>
+
+    <div class="login-aside-foot">
+      <p class="login-aside-desc">
+        Jamaah dan warga dapat memantau ringkasan kas serta kondisi aset secara terbuka tanpa masuk ke akun pengurus.
+      </p>
+      <a href="/" class="btn btn-secondary">Buka laporan publik jamaah</a>
+    </div>
+  </aside>
+
+  <main id="main-content" class="login-main">
+    <div class="login-card">
+      <h2 class="page-title" style="font-size:1.5rem;">Masuk pengurus</h2>
+      <p class="page-subtitle" style="margin-bottom:var(--s-6);">Silakan masuk dengan akun Ketua Takmir, Bendahara, atau Marbot.</p>
+
+      <% if (typeof errorMsg !== 'undefined' && errorMsg) { %>
+        <div class="alert alert-error" role="alert"><%= errorMsg %></div>
+      <% } %>
+      <% if (flash) { %>
+        <div class="alert <%= flash.type === 'error' ? 'alert-error' : 'alert-success' %>" role="<%= flash.type === 'error' ? 'alert' : 'status' %>">
+          <%= flash.text %>
+        </div>
+      <% } %>
+
+      <form method="POST" action="/login" class="form-grid form-grid-single">
+        <div class="field">
+          <label for="username">Nama pengguna</label>
+          <input type="text" id="username" name="username" value="<%= usernameInput %>" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">Kata sandi</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Masuk ke ruang kerja</button>
+      </form>
+
+      <div class="role-quickfill">
+        <p class="role-quickfill-label">Isi cepat akun uji coba:</p>
+        <div class="role-pill-row">
+          <button type="button" class="btn btn-secondary btn-sm" data-fill-user="ketua" data-fill-pass="ketua123">Ketua</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-fill-user="bendahara" data-fill-pass="bendahara123">Bendahara</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-fill-user="marbot" data-fill-pass="marbot123">Marbot</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="/js/app.js" defer></script>
+</body>
+</html>

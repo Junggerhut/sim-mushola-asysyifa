@@ -1,0 +1,288 @@
+<%- include('partials/shell-start') %>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Inventaris aset</h1>
+    <p class="page-subtitle"><strong class="num"><%= counts.totalUnit %> unit</strong> dalam <strong class="num"><%= counts.totalJenis %> jenis barang</strong></p>
+  </div>
+  <div class="header-actions">
+    <a href="/laporan?tab=aset" class="btn btn-secondary">Cetak rekap aset</a>
+  </div>
+</div>
+
+<form method="GET" action="/inventaris" class="toolbar">
+  <div class="field toolbar-grow">
+    <label for="inv-q">Cari kode, nama barang, atau lokasi</label>
+    <input type="text" id="inv-q" name="q" value="<%= filters.q %>" placeholder="Mis. INV-003, Karpet, atau Ruang utama">
+  </div>
+  <div class="field">
+    <label for="inv-kondisi">Kondisi</label>
+    <select id="inv-kondisi" name="kondisi">
+      <option value="">Semua kondisi</option>
+      <option value="baik" <%= filters.kondisi === 'baik' ? 'selected' : '' %>>Baik</option>
+      <option value="rusak ringan" <%= filters.kondisi === 'rusak ringan' ? 'selected' : '' %>>Rusak ringan</option>
+      <option value="rusak berat" <%= filters.kondisi === 'rusak berat' ? 'selected' : '' %>>Rusak berat</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="inv-sumber">Sumber</label>
+    <select id="inv-sumber" name="sumber">
+      <option value="">Semua</option>
+      <option value="beli" <%= filters.sumber === 'beli' ? 'selected' : '' %>>Beli (kas)</option>
+      <option value="wakaf" <%= filters.sumber === 'wakaf' ? 'selected' : '' %>>Wakaf</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn-secondary">Filter</button>
+</form>
+
+<div class="stack-gap">
+  <section class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 class="sheet-title">Daftar barang inventaris (<%= items.length %> jenis ditampilkan)</h2>
+        <p class="sheet-sub">Aset hasil pembelian terhubung langsung dengan kode transaksi kas keluar.</p>
+      </div>
+    </div>
+
+    <% if (items.length === 0) { %>
+      <div class="empty-state">
+        <p>Tidak ada barang inventaris yang sesuai dengan pencarian atau filter Anda.</p>
+        <a href="/inventaris" class="btn btn-secondary">Tampilkan semua aset</a>
+      </div>
+    <% } else { %>
+      <div class="sheet-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Kode</th>
+              <th>Nama barang dan lokasi</th>
+              <th class="text-right">Total</th>
+              <th class="text-right">Tersedia</th>
+              <th>Tahun / sumber</th>
+              <th>Kondisi</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% items.forEach((a) => { %>
+              <tr>
+                <td class="num"><span class="code-id"><%= a.kode_barang %></span></td>
+                <td>
+                  <div><strong><%= a.nama_barang %></strong></div>
+                  <div class="sub-meta">
+                    Lokasi: <%= a.lokasi %>
+                    <% if (a.kode_transaksi) { %>
+                      | Pembelian: <span class="code-id"><%= a.kode_transaksi %></span>
+                    <% } %>
+                  </div>
+                </td>
+                <td class="text-right num"><%= a.jumlah %></td>
+                <td class="text-right num">
+                  <strong><%= a.tersedia %></strong>
+                  <% if (a.sedang_dipinjam > 0) { %>
+                    <div class="sub-meta">(<%= a.sedang_dipinjam %> dipinjam)</div>
+                  <% } %>
+                </td>
+                <td>
+                  <span class="num"><%= a.tahun_perolehan %></span>
+                  <span class="status-tag <%= a.sumber === 'beli' ? 'tag-info' : 'tag-neutral' %>">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <%= a.sumber === 'beli' ? 'Beli' : 'Wakaf' %>
+                  </span>
+                </td>
+                <td>
+                  <span class="status-tag <%= a.kondisi === 'baik' ? 'tag-ok' : (a.kondisi === 'rusak ringan' ? 'tag-warn' : 'tag-err') %>">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <%= a.kondisi === 'baik' ? 'Baik' : (a.kondisi === 'rusak ringan' ? 'Rusak ringan' : 'Rusak berat') %>
+                  </span>
+                </td>
+                <td>
+                  <div class="inline-actions">
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      data-dialog-open="dialog-edit-aset"
+                      data-action="/inventaris/<%= a.id %>/edit"
+                      data-title="Ubah aset <%= a.kode_barang %>"
+                      data-nama_barang="<%= a.nama_barang %>"
+                      data-jumlah="<%= a.jumlah %>"
+                      data-tahun_perolehan="<%= a.tahun_perolehan %>"
+                      data-kondisi="<%= a.kondisi %>"
+                      data-lokasi="<%= a.lokasi %>">
+                      Ubah
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      data-dialog-open="dialog-perawatan"
+                      data-action="/inventaris/<%= a.id %>/perawatan"
+                      data-title="Catat perawatan: <%= a.kode_barang %> (<%= a.nama_barang %>)">
+                      Perawatan
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+
+  <section class="two-col-grid" style="align-items:start;">
+    <div class="sheet sheet-pad">
+      <div style="margin-bottom:var(--s-4);">
+        <h2 class="sheet-title">Tambah aset wakaf atau pendataan awal</h2>
+        <p class="sheet-sub">Untuk pembelian memakai kas mushola, catat melalui menu Kas keluar agar otomatis tertaut.</p>
+      </div>
+      <form method="POST" action="/inventaris" class="form-grid">
+        <div class="field field-full">
+          <label for="add-nama">Nama barang</label>
+          <input type="text" id="add-nama" name="nama_barang" placeholder="Mis. Tikar shalat lipat" required>
+        </div>
+        <div class="field">
+          <label for="add-jumlah">Jumlah unit</label>
+          <input type="number" id="add-jumlah" name="jumlah" min="1" value="1" required>
+        </div>
+        <div class="field">
+          <label for="add-tahun">Tahun perolehan</label>
+          <input type="number" id="add-tahun" name="tahun_perolehan" min="1990" max="2100" value="2026" required>
+        </div>
+        <div class="field">
+          <label for="add-sumber">Sumber</label>
+          <select id="add-sumber" name="sumber">
+            <option value="wakaf">Wakaf jamaah</option>
+            <option value="beli">Pembelian lama</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="add-kondisi">Kondisi awal</label>
+          <select id="add-kondisi" name="kondisi">
+            <option value="baik">Baik</option>
+            <option value="rusak ringan">Rusak ringan</option>
+            <option value="rusak berat">Rusak berat</option>
+          </select>
+        </div>
+        <div class="field field-full">
+          <label for="add-lokasi">Lokasi penempatan</label>
+          <input type="text" id="add-lokasi" name="lokasi" placeholder="Mis. Gudang atau Ruang utama" required>
+        </div>
+        <div class="field field-full">
+          <button type="submit" class="btn btn-primary btn-full">Simpan aset (kode INV otomatis)</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="sheet">
+      <div class="sheet-head">
+        <div>
+          <h2 class="sheet-title">Riwayat perawatan dan perbaikan</h2>
+          <p class="sheet-sub">Catatan servis atau pemeliharaan fasilitas mushola.</p>
+        </div>
+      </div>
+      <% if (perawatanRows.length === 0) { %>
+        <div class="empty-state">
+          <p>Belum ada catatan perawatan aset. Klik tombol "Perawatan" pada baris aset untuk mencatat.</p>
+        </div>
+      <% } else { %>
+        <div class="sheet-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Aset</th>
+                <th>Uraian</th>
+                <th class="text-right">Biaya</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% perawatanRows.forEach((pr) => { %>
+                <tr>
+                  <td class="num"><%= formatTanggalID(pr.tanggal) %></td>
+                  <td><span class="code-id"><%= pr.kode_barang %></span> <%= pr.nama_barang %></td>
+                  <td><%= pr.keterangan %></td>
+                  <td class="text-right num"><%= formatRupiah(pr.biaya) %></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </section>
+</div>
+
+<dialog id="dialog-edit-aset" aria-labelledby="edit-aset-title">
+  <div class="dialog-head">
+    <h2 id="edit-aset-title" class="sheet-title" data-dialog-title>Ubah data aset</h2>
+    <button type="button" class="btn btn-secondary btn-sm" data-dialog-close aria-label="Tutup dialog">Tutup</button>
+  </div>
+  <form method="POST" action="" class="dialog-body">
+    <div class="form-grid">
+      <div class="field field-full">
+        <label for="ed-nama">Nama barang</label>
+        <input type="text" id="ed-nama" name="nama_barang" data-field="nama_barang" required>
+      </div>
+      <div class="field">
+        <label for="ed-jumlah">Jumlah unit</label>
+        <input type="number" id="ed-jumlah" name="jumlah" min="1" data-field="jumlah" required>
+      </div>
+      <div class="field">
+        <label for="ed-tahun">Tahun perolehan</label>
+        <input type="number" id="ed-tahun" name="tahun_perolehan" min="1990" max="2100" data-field="tahun_perolehan" required>
+      </div>
+      <div class="field">
+        <label for="ed-kondisi">Kondisi terkini</label>
+        <select id="ed-kondisi" name="kondisi" data-field="kondisi">
+          <option value="baik">Baik</option>
+          <option value="rusak ringan">Rusak ringan</option>
+          <option value="rusak berat">Rusak berat</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ed-lokasi">Lokasi</label>
+        <input type="text" id="ed-lokasi" name="lokasi" data-field="lokasi" required>
+      </div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-secondary" data-dialog-close>Batal</button>
+      <button type="submit" class="btn btn-primary">Simpan perubahan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dialog-perawatan" aria-labelledby="rawat-title">
+  <div class="dialog-head">
+    <h2 id="rawat-title" class="sheet-title" data-dialog-title>Catat perawatan aset</h2>
+    <button type="button" class="btn btn-secondary btn-sm" data-dialog-close aria-label="Tutup dialog">Tutup</button>
+  </div>
+  <form method="POST" action="" class="dialog-body">
+    <div class="form-grid form-grid-single">
+      <div class="field">
+        <label for="rw-tanggal">Tanggal perawatan</label>
+        <input type="date" id="rw-tanggal" name="tanggal" value="<%= today %>" required>
+      </div>
+      <div class="field">
+        <label for="rw-ket">Uraian perawatan atau perbaikan</label>
+        <textarea id="rw-ket" name="keterangan" maxlength="255" placeholder="Mis. Ganti kapasitor dan bersihkan baling-baling" required></textarea>
+      </div>
+      <div class="field">
+        <label for="rw-biaya">Biaya perawatan (Rp)</label>
+        <input type="number" id="rw-biaya" name="biaya" min="0" step="500" value="0" required>
+      </div>
+      <div class="field">
+        <label for="rw-kondisi">Kondisi setelah perawatan</label>
+        <select id="rw-kondisi" name="kondisi_sesudah">
+          <option value="">Biarkan sesuai kondisi saat ini</option>
+          <option value="baik">Ubah menjadi Baik</option>
+          <option value="rusak ringan">Ubah menjadi Rusak ringan</option>
+          <option value="rusak berat">Ubah menjadi Rusak berat</option>
+        </select>
+      </div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-secondary" data-dialog-close>Batal</button>
+      <button type="submit" class="btn btn-primary">Simpan catatan perawatan</button>
+    </div>
+  </form>
+</dialog>
+<%- include('partials/shell-end') %>

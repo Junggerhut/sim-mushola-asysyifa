@@ -1,0 +1,158 @@
+<%- include('head') %>
+<%
+  const isKetua = user && user.role === 'ketua';
+  const isBendaharaOrKetua = user && (user.role === 'ketua' || user.role === 'bendahara');
+  const initials = user ? user.nama.split(' ').slice(0, 2).map(s => s[0]).join('').toUpperCase() : 'TA';
+%>
+<div class="app-shell" id="app-shell">
+  <aside class="sidebar no-print" id="app-sidebar" aria-label="Navigasi utama">
+    <div class="sidebar-brand">
+      <a href="<%= isBendaharaOrKetua ? '/dashboard' : '/inventaris' %>" class="brand-mark">
+        <span class="brand-emblem" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 3L4 9v12h16V9l-8-6z"/>
+            <path d="M9 21v-6a3 3 0 0 1 6 0v6"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">Mushola Asy-Syifa</span>
+          <span class="brand-sub">SIM Kas &amp; Inventaris</span>
+        </span>
+      </a>
+      <button type="button" class="collapse-btn" id="sidebar-collapse" aria-expanded="true" aria-label="Ciutkan atau lebarkan menu samping">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <% if (isBendaharaOrKetua) { %>
+      <div>
+        <p class="nav-group-label">Utama</p>
+        <ul class="nav-list">
+          <li>
+            <a href="/dashboard" class="nav-link <%= currentPath === '/dashboard' ? 'is-active' : '' %>">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/>
+                <rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>
+              </svg>
+              <span class="nav-label">Dasbor</span>
+            </a>
+          </li>
+          <li>
+            <a href="/transaksi" class="nav-link <%= currentPath.startsWith('/transaksi') ? 'is-active' : '' %>">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="2"/>
+              </svg>
+              <span class="nav-label">Transaksi Kas</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+      <% } %>
+
+      <div>
+        <p class="nav-group-label">Operasional</p>
+        <ul class="nav-list">
+          <li>
+            <a href="/pengajuan" class="nav-link <%= currentPath.startsWith('/pengajuan') ? 'is-active' : '' %>">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+              </svg>
+              <span class="nav-label">Persetujuan Biaya</span>
+            </a>
+          </li>
+          <li>
+            <a href="/inventaris" class="nav-link <%= currentPath.startsWith('/inventaris') ? 'is-active' : '' %>">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v9"/>
+              </svg>
+              <span class="nav-label">Inventaris Aset</span>
+            </a>
+          </li>
+          <li>
+            <a href="/peminjaman" class="nav-link <%= currentPath.startsWith('/peminjaman') ? 'is-active' : '' %>">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M7 17l-4-4 4-4"/><path d="M3 13h14a4 4 0 0 1 4 4v2"/>
+              </svg>
+              <span class="nav-label">Peminjaman Aset</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div>
+        <p class="nav-group-label">Laporan dan sistem</p>
+        <ul class="nav-list">
+          <li>
+            <a href="/laporan" class="nav-link <%= currentPath.startsWith('/laporan') ? 'is-active' : '' %>">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>
+              </svg>
+              <span class="nav-label">Laporan Cetak</span>
+            </a>
+          </li>
+          <% if (isKetua) { %>
+          <li>
+            <a href="/users" class="nav-link <%= currentPath.startsWith('/users') ? 'is-active' : '' %>">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/><path d="M19 8v6M22 11h-6"/>
+              </svg>
+              <span class="nav-label">Kelola Pengguna</span>
+            </a>
+          </li>
+          <% } %>
+          <li>
+            <a href="/" class="nav-link">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+              </svg>
+              <span class="nav-label">Laporan Publik</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="user-badge" aria-hidden="true"><%= initials %></div>
+        <div class="sidebar-user-meta">
+          <div class="sidebar-user-name"><%= user.nama %></div>
+          <div class="sidebar-user-role"><%= roleLabels[user.role] || user.role %></div>
+        </div>
+      </div>
+      <form method="POST" action="/logout">
+        <button type="submit" class="btn-logout" aria-label="Keluar dari akun pengurus">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span>Keluar</span>
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
+  <div class="main-column">
+    <header class="mobile-bar no-print">
+      <div class="brand-text">
+        <span class="brand-title">Mushola Asy-Syifa</span>
+        <span class="brand-sub"><%= user.nama %> (<%= roleLabels[user.role] %>)</span>
+      </div>
+      <button type="button" class="menu-trigger" id="mobile-menu-btn" aria-expanded="false" aria-controls="app-sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+        <span>Menu</span>
+      </button>
+    </header>
+
+    <main id="main-content" class="page-wrap">
+      <% if (flash) { %>
+        <div class="alert <%= flash.type === 'error' ? 'alert-error' : 'alert-success' %>" role="<%= flash.type === 'error' ? 'alert' : 'status' %>">
+          <span><%= flash.text %></span>
+        </div>
+      <% } %>

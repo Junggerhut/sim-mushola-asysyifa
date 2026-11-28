@@ -1,0 +1,39 @@
+<%- include('partials/shell-start') %>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Catat kas masuk</h1>
+    <p class="page-subtitle">Kode transaksi <span class="code-id">KM-YYMM-nnn</span> dibuat otomatis dan langsung menambah saldo kas (<strong class="num"><%= formatRupiah(saldoInfo.saldo) %></strong>).</p>
+  </div>
+  <a href="/transaksi" class="btn btn-secondary">Kembali ke buku kas</a>
+</div>
+
+<section class="sheet sheet-pad form-sheet">
+  <form method="POST" action="/transaksi/masuk" class="form-grid">
+    <div class="field">
+      <label for="tanggal">Tanggal penerimaan</label>
+      <input type="date" id="tanggal" name="tanggal" value="<%= today %>" required>
+    </div>
+    <div class="field">
+      <label for="kategori_id">Kategori pemasukan</label>
+      <select id="kategori_id" name="kategori_id" required>
+        <% categories.forEach((c) => { %>
+          <option value="<%= c.id %>"><%= c.nama %></option>
+        <% }); %>
+      </select>
+    </div>
+    <div class="field field-full">
+      <label for="jumlah">Nominal (Rp)</label>
+      <input type="number" id="jumlah" name="jumlah" min="1000" step="500" placeholder="Mis. 420000" required>
+    </div>
+    <div class="field field-full">
+      <label for="keterangan">Keterangan transaksi</label>
+      <input type="text" id="keterangan" name="keterangan" maxlength="255" placeholder="Mis. Infak kotak amal Jumat pekan ke-4" required>
+      <span class="field-hint">Hindari mencantumkan data pribadi donatur (gunakan "Donasi hamba Allah" jika anonim).</span>
+    </div>
+    <div class="field field-full form-actions">
+      <a href="/transaksi" class="btn btn-secondary">Batal</a>
+      <button type="submit" class="btn btn-primary">Simpan kas masuk</button>
+    </div>
+  </form>
+</section>
+<%- include('partials/shell-end') %>

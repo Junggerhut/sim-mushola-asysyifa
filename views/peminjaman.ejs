@@ -1,0 +1,154 @@
+<%- include('partials/shell-start') %>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Peminjaman aset</h1>
+  </div>
+  <div class="header-actions">
+    <a href="/peminjaman/baru" class="btn btn-primary">+ Catat peminjaman baru</a>
+    <a href="/laporan?tab=peminjaman" class="btn btn-secondary">Cetak laporan peminjaman</a>
+  </div>
+</div>
+
+<div class="stack-gap">
+  <section class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 class="sheet-title">Sedang dipinjam (<%= activeLoans.length %>)</h2>
+      </div>
+    </div>
+
+    <% if (activeLoans.length === 0) { %>
+      <div class="empty-state">
+        <p>Tidak ada barang yang sedang dipinjam saat ini. Semua stok tersedia di mushola.</p>
+      </div>
+    <% } else { %>
+      <div class="sheet-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Barang</th>
+              <th>Peminjam</th>
+              <th class="text-right">Jml</th>
+              <th>Tgl pinjam</th>
+              <th>Rencana kembali</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% activeLoans.forEach((pm) => { const overdue = pm.tgl_kembali_rencana < today; %>
+              <tr>
+                <td>
+                  <div><strong><%= pm.nama_barang %></strong></div>
+                  <div class="sub-meta num"><span class="code-id"><%= pm.kode_barang %></span></div>
+                </td>
+                <td>
+                  <div><%= pm.peminjam %></div>
+                  <div class="sub-meta num"><%= pm.kontak %></div>
+                </td>
+                <td class="text-right num"><strong><%= pm.jumlah %></strong></td>
+                <td class="num"><%= formatTanggalID(pm.tgl_pinjam) %></td>
+                <td class="num"><%= formatTanggalID(pm.tgl_kembali_rencana) %></td>
+                <td>
+                  <span class="status-tag <%= overdue ? 'tag-err' : 'tag-warn' %>">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <%= overdue ? 'Lewat jatuh tempo' : 'Dipinjam' %>
+                  </span>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    data-dialog-open="dialog-kembali"
+                    data-action="/peminjaman/<%= pm.id %>/kembali"
+                    data-title="Pengembalian: <%= pm.nama_barang %> (<%= pm.peminjam %>)">
+                    Catat kembali
+                  </button>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+
+  <section class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 class="sheet-title">Riwayat barang telah dikembalikan</h2>
+      </div>
+    </div>
+    <% if (historyLoans.length === 0) { %>
+      <div class="empty-state">
+        <p>Belum ada riwayat pengembalian barang.</p>
+      </div>
+    <% } else { %>
+      <div class="sheet-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Barang</th>
+              <th>Peminjam</th>
+              <th class="text-right">Unit</th>
+              <th>Tgl pinjam</th>
+              <th>Tgl kembali</th>
+              <th>Kondisi kembali</th>
+              <th>Catatan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% historyLoans.forEach((h) => { %>
+              <tr>
+                <td><span class="code-id"><%= h.kode_barang %></span> <%= h.nama_barang %></td>
+                <td><%= h.peminjam %></td>
+                <td class="text-right num"><%= h.jumlah %></td>
+                <td class="num"><%= formatTanggalID(h.tgl_pinjam) %></td>
+                <td class="num"><%= formatTanggalID(h.tgl_kembali) %></td>
+                <td>
+                  <span class="status-tag <%= h.kondisi_kembali === 'baik' ? 'tag-ok' : (h.kondisi_kembali === 'rusak ringan' ? 'tag-warn' : 'tag-err') %>">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <%= h.kondisi_kembali === 'baik' ? 'Baik' : (h.kondisi_kembali === 'rusak ringan' ? 'Rusak ringan' : 'Rusak berat') %>
+                  </span>
+                </td>
+                <td><%= h.catatan || '-' %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+</div>
+
+<dialog id="dialog-kembali" aria-labelledby="kembali-title">
+  <div class="dialog-head">
+    <h2 id="kembali-title" class="sheet-title" data-dialog-title>Catat pengembalian barang</h2>
+    <button type="button" class="btn btn-secondary btn-sm" data-dialog-close aria-label="Tutup dialog">Tutup</button>
+  </div>
+  <form method="POST" action="" class="dialog-body">
+    <div class="form-grid form-grid-single">
+      <div class="field">
+        <label for="km-tgl">Tanggal kembali sebenarnya</label>
+        <input type="date" id="km-tgl" name="tgl_kembali" value="<%= today %>" required>
+      </div>
+      <div class="field">
+        <label for="km-kondisi">Kondisi barang saat dikembalikan</label>
+        <select id="km-kondisi" name="kondisi_kembali" required>
+          <option value="baik">Baik (siap digunakan kembali)</option>
+          <option value="rusak ringan">Rusak ringan (otomatis masuk perlu perawatan)</option>
+          <option value="rusak berat">Rusak berat (otomatis masuk perlu perawatan)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="km-catatan">Catatan pemeriksaan</label>
+        <input type="text" id="km-catatan" name="catatan" placeholder="Mis. Lengkap, tidak ada kerusakan">
+      </div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-secondary" data-dialog-close>Batal</button>
+      <button type="submit" class="btn btn-primary">Simpan pengembalian</button>
+    </div>
+  </form>
+</dialog>
+<%- include('partials/shell-end') %>

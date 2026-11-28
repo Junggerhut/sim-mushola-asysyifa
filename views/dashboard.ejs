@@ -1,0 +1,164 @@
+<%- include('partials/shell-start') %>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dasbor</h1>
+  </div>
+  <div class="header-actions">
+    <a href="/transaksi/masuk" class="btn btn-primary">+ Catat kas masuk</a>
+    <a href="/transaksi/keluar" class="btn btn-secondary">+ Catat kas keluar</a>
+    <a href="/laporan" class="btn btn-secondary">Cetak laporan</a>
+  </div>
+</div>
+
+<section class="product-moment" aria-label="Posisi kas dan tren bulanan">
+  <div class="moment-grid">
+    <div class="moment-summary">
+      <div>
+        <p class="moment-label">Saldo kas tersedia</p>
+        <p class="moment-balance num"><%= formatRupiah(saldoInfo.saldo) %></p>
+        <p class="moment-note">Periode aktif <%= formatBulanTahun(activeYm) %> (Saldo awal: <span class="num"><%= formatRupiah(ledger.saldoAwal) %></span>)</p>
+      </div>
+      <div class="moment-subgrid">
+        <div>
+          <p class="moment-label">Masuk (<%= formatBulanTahun(activeYm) %>)</p>
+          <p class="sub-figure num"><%= formatRupiah(ledger.totalMasuk) %></p>
+          <p class="moment-note">Total masuk: <span class="num"><%= formatRupiah(saldoInfo.totalMasuk) %></span></p>
+        </div>
+        <div>
+          <p class="moment-label">Keluar (<%= formatBulanTahun(activeYm) %>)</p>
+          <p class="sub-figure num"><%= formatRupiah(ledger.totalKeluar) %></p>
+          <p class="moment-note">Aset terdata: <strong><%= assets.counts.totalUnit %> unit</strong></p>
+        </div>
+      </div>
+    </div>
+    <div class="moment-chart">
+      <div class="moment-chart-head">
+        <div>
+          <h2 class="sheet-title">Arus kas 6 bulan terakhir</h2>
+        </div>
+        <a href="/transaksi" class="btn btn-secondary btn-sm">Buka buku kas</a>
+      </div>
+      <%- include('partials/cashflow-chart', { series }) %>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" style="margin-bottom: var(--s-6);">
+  <div class="sheet-head">
+    <div>
+      <h2 class="sheet-title">Perlu tindakan pengurus</h2>
+    </div>
+  </div>
+  <ul class="action-list">
+    <li class="action-item <%= pendingPengajuan.length > 0 ? 'is-priority' : '' %>">
+      <div>
+        <strong><%= pendingPengajuan.length %> pengajuan menunggu keputusan</strong>
+        <div class="sub-meta">
+          <%= pendingPengajuan.length > 0 ? pendingPengajuan[0].keperluan : 'Semua pengajuan telah diputuskan.' %>
+        </div>
+      </div>
+      <a href="/pengajuan?status=menunggu" class="btn btn-secondary btn-sm">Tinjau</a>
+    </li>
+
+    <li class="action-item">
+      <div>
+        <strong><%= activeLoans.length %> peminjaman aktif</strong>
+        <div class="sub-meta">
+          <%= activeLoans.length > 0 ? `${activeLoans[0].nama_barang} (${activeLoans[0].peminjam})` : 'Seluruh aset berada di mushola.' %>
+        </div>
+      </div>
+      <a href="/peminjaman" class="btn btn-secondary btn-sm">Pantau</a>
+    </li>
+
+    <li class="action-item">
+      <div>
+        <strong><%= perluPerawatan.length %> jenis aset perlu perawatan</strong>
+        <div class="sub-meta">
+          <%= assets.counts['rusak ringan'] %> unit rusak ringan, <%= assets.counts['rusak berat'] %> unit rusak berat.
+        </div>
+      </div>
+      <a href="/inventaris?kondisi=rusak%20ringan" class="btn btn-secondary btn-sm">Periksa</a>
+    </li>
+  </ul>
+</section>
+
+<section class="two-col-grid">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 class="sheet-title">Mutasi kas terakhir</h2>
+      </div>
+      <a href="/transaksi" class="btn btn-secondary btn-sm">Semua transaksi</a>
+    </div>
+    <div class="sheet-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Kode</th>
+            <th>Uraian</th>
+            <th class="text-right">Nominal</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% recentTx.forEach((tx) => { %>
+            <tr>
+              <td class="num"><%= formatTanggalID(tx.tanggal) %></td>
+              <td class="num"><span class="code-id"><%= tx.kode_transaksi %></span></td>
+              <td><%= tx.keterangan %></td>
+              <td class="text-right num" style="color:<%= tx.jenis === 'masuk' ? 'var(--ok-fg)' : 'var(--err-fg)' %>;">
+                <strong><%= tx.jenis === 'masuk' ? '+' : '-' %> <%= formatRupiah(tx.jumlah) %></strong>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 class="sheet-title">Daftar aset perlu perawatan</h2>
+      </div>
+      <a href="/inventaris" class="btn btn-secondary btn-sm">Kelola aset</a>
+    </div>
+    <% if (perluPerawatan.length === 0) { %>
+      <div class="empty-state">
+        <p>Seluruh inventaris mushola saat ini dalam kondisi baik.</p>
+      </div>
+    <% } else { %>
+      <div class="sheet-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Kode</th>
+              <th>Nama barang</th>
+              <th class="text-right">Unit</th>
+              <th>Kondisi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% perluPerawatan.forEach((a) => { %>
+              <tr>
+                <td class="num"><span class="code-id"><%= a.kode_barang %></span></td>
+                <td>
+                  <div><%= a.nama_barang %></div>
+                  <div class="sub-meta"><%= a.lokasi %></div>
+                </td>
+                <td class="text-right num"><%= a.jumlah %></td>
+                <td>
+                  <span class="status-tag <%= a.kondisi === 'rusak ringan' ? 'tag-warn' : 'tag-err' %>">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <%= a.kondisi === 'rusak ringan' ? 'Rusak ringan' : 'Rusak berat' %>
+                  </span>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</section>
+<%- include('partials/shell-end') %>

@@ -1,0 +1,56 @@
+<%- include('partials/shell-start') %>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Catat peminjaman baru</h1>
+  </div>
+  <a href="/peminjaman" class="btn btn-secondary">Kembali ke daftar peminjaman</a>
+</div>
+
+<section class="sheet sheet-pad form-sheet">
+  <% if (availableAssets.length === 0) { %>
+    <div class="empty-state">
+      <p>Semua unit inventaris sedang dipinjam atau belum ada data inventaris.</p>
+      <a href="/inventaris" class="btn btn-secondary">Kelola inventaris</a>
+    </div>
+  <% } else { %>
+    <form method="POST" action="/peminjaman" class="form-grid">
+      <div class="field field-full">
+        <label for="pm-barang">Pilih barang inventaris</label>
+        <select id="pm-barang" name="inventaris_id" required>
+          <% availableAssets.forEach((a) => { %>
+            <option value="<%= a.id %>"><%= a.kode_barang %> - <%= a.nama_barang %> (Tersedia: <%= a.tersedia %> unit)</option>
+          <% }); %>
+        </select>
+      </div>
+      <div class="field">
+        <label for="pm-peminjam">Nama peminjam</label>
+        <input type="text" id="pm-peminjam" name="peminjam" placeholder="Mis. Bpk. Hendra" required>
+      </div>
+      <div class="field">
+        <label for="pm-kontak">Kontak peminjam</label>
+        <input type="text" id="pm-kontak" name="kontak" placeholder="Mis. 0812-xxxx-5678" required>
+      </div>
+      <div class="field">
+        <label for="pm-jumlah">Jumlah unit</label>
+        <input type="number" id="pm-jumlah" name="jumlah" min="1" value="1" required>
+      </div>
+      <div class="field">
+        <label for="pm-tgl">Tanggal pinjam</label>
+        <input type="date" id="pm-tgl" name="tgl_pinjam" value="<%= today %>" required>
+      </div>
+      <div class="field field-full">
+        <label for="pm-rencana">Rencana tanggal kembali</label>
+        <input type="date" id="pm-rencana" name="tgl_kembali_rencana" value="<%= today %>" required>
+      </div>
+      <div class="field field-full">
+        <label for="pm-catatan">Catatan keperluan (opsional)</label>
+        <input type="text" id="pm-catatan" name="catatan" placeholder="Mis. Kegiatan pengajian RT 05">
+      </div>
+      <div class="field field-full form-actions">
+        <a href="/peminjaman" class="btn btn-secondary">Batal</a>
+        <button type="submit" class="btn btn-primary">Simpan peminjaman</button>
+      </div>
+    </form>
+  <% } %>
+</section>
+<%- include('partials/shell-end') %>

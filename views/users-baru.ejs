@@ -1,0 +1,37 @@
+<%- include('partials/shell-start') %>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Tambah akun pengurus</h1>
+  </div>
+  <a href="/users" class="btn btn-secondary">Kembali ke daftar pengguna</a>
+</div>
+
+<section class="sheet sheet-pad form-sheet">
+  <form method="POST" action="/users" class="form-grid">
+    <div class="field">
+      <label for="u-nama">Nama lengkap</label>
+      <input type="text" id="u-nama" name="nama" placeholder="Mis. Hasanuddin" required>
+    </div>
+    <div class="field">
+      <label for="u-username">Username</label>
+      <input type="text" id="u-username" name="username" placeholder="Huruf kecil tanpa spasi, mis. hasan" required>
+    </div>
+    <div class="field">
+      <label for="u-role">Peran</label>
+      <select id="u-role" name="role" required>
+        <option value="bendahara">Bendahara</option>
+        <option value="marbot">Marbot / Operasional</option>
+        <option value="ketua">Ketua Takmir</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="u-pass">Kata sandi awal (min. 6 karakter)</label>
+      <input type="password" id="u-pass" name="password" minlength="6" required>
+    </div>
+    <div class="field field-full form-actions">
+      <a href="/users" class="btn btn-secondary">Batal</a>
+      <button type="submit" class="btn btn-primary">Buat akun pengurus</button>
+    </div>
+  </form>
+</section>
+<%- include('partials/shell-end') %>

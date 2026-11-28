@@ -1,0 +1,211 @@
+<%- include('partials/shell-start') %>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Buku kas</h1>
+    <p class="page-subtitle">Saldo kas saat ini: <strong class="num"><%= formatRupiah(saldoInfo.saldo) %></strong></p>
+  </div>
+  <div class="header-actions">
+    <a href="/transaksi/masuk" class="btn btn-primary">+ Kas masuk</a>
+    <a href="/transaksi/keluar" class="btn btn-secondary">+ Kas keluar</a>
+    <a href="/laporan?tab=kas<%= filters.bulan ? '&bulan=' + filters.bulan : '' %>" class="btn btn-secondary">Cetak PDF</a>
+  </div>
+</div>
+
+<form method="GET" action="/transaksi" class="toolbar">
+  <div class="field">
+    <label for="f-bulan">Periode bulan</label>
+    <select id="f-bulan" name="bulan">
+      <option value="">Semua bulan</option>
+      <% months.forEach((m) => { %>
+        <option value="<%= m %>" <%= filters.bulan === m ? 'selected' : '' %>><%= formatBulanTahun(m) %></option>
+      <% }); %>
+    </select>
+  </div>
+  <div class="field">
+    <label for="f-jenis">Jenis</label>
+    <select id="f-jenis" name="jenis">
+      <option value="">Semua</option>
+      <option value="masuk" <%= filters.jenis === 'masuk' ? 'selected' : '' %>>Kas masuk</option>
+      <option value="keluar" <%= filters.jenis === 'keluar' ? 'selected' : '' %>>Kas keluar</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="f-kategori">Kategori</label>
+    <select id="f-kategori" name="kategori_id">
+      <option value="">Semua kategori</option>
+      <% categories.forEach((c) => { %>
+        <option value="<%= c.id %>" <%= String(filters.kategoriId) === String(c.id) ? 'selected' : '' %>><%= c.nama %> (<%= c.jenis %>)</option>
+      <% }); %>
+    </select>
+  </div>
+  <div class="field toolbar-grow">
+    <label for="f-q">Cari kode atau uraian</label>
+    <input type="text" id="f-q" name="q" value="<%= filters.q %>" placeholder="Mis. KM-2611 atau PDAM">
+  </div>
+  <button type="submit" class="btn btn-secondary">Terapkan filter</button>
+</form>
+
+<div class="stack-gap">
+  <section class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 class="sheet-title">Mutasi kas (<%= rows.length %> transaksi)</h2>
+        <p class="sheet-sub">Total hasil filter: Masuk <strong class="num"><%= formatRupiah(filterMasuk) %></strong> | Keluar <strong class="num"><%= formatRupiah(filterKeluar) %></strong></p>
+      </div>
+    </div>
+
+    <% if (rows.length === 0) { %>
+      <div class="empty-state">
+        <p>Tidak ada transaksi kas yang cocok dengan filter saat ini.</p>
+        <a href="/transaksi" class="btn btn-secondary">Reset filter</a>
+      </div>
+    <% } else { %>
+      <div class="sheet-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Kode</th>
+              <th>Kategori</th>
+              <th>Uraian dan tautan</th>
+              <th class="text-right">Nominal</th>
+              <th>Bukti</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% rows.forEach((r) => { %>
+              <tr>
+                <td class="num"><%= formatTanggalID(r.tanggal) %></td>
+                <td class="num"><span class="code-id"><%= r.kode_transaksi %></span></td>
+                <td>
+                  <span class="status-tag <%= r.jenis === 'masuk' ? 'tag-ok' : 'tag-warn' %>">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <%= r.kategori_nama %>
+                  </span>
+                </td>
+                <td>
+                  <div><%= r.keterangan %></div>
+                  <div class="sub-meta">
+                    Oleh <%= r.pencatat %>
+                    <% if (r.linked_aset_count > 0) { %>
+                      | <strong style="color:var(--accent);">Tertaut ke inventaris</strong>
+                    <% } %>
+                  </div>
+                </td>
+                <td class="text-right num" style="color:<%= r.jenis === 'masuk' ? 'var(--ok-fg)' : 'var(--err-fg)' %>;">
+                  <strong><%= r.jenis === 'masuk' ? '+' : '-' %> <%= formatRupiah(r.jumlah) %></strong>
+                </td>
+                <td>
+                  <% if (r.bukti_nota) { %>
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      data-dialog-open="dialog-nota"
+                      data-title="Bukti nota <%= r.kode_transaksi %>"
+                      data-nota_src="<%= r.bukti_nota %>">
+                      Lihat nota
+                    </button>
+                  <% } else { %>
+                    <span class="text-muted">-</span>
+                  <% } %>
+                </td>
+                <td>
+                  <div class="inline-actions">
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      data-dialog-open="dialog-edit-tx"
+                      data-action="/transaksi/<%= r.id %>/edit"
+                      data-title="Ubah transaksi <%= r.kode_transaksi %>"
+                      data-tanggal="<%= r.tanggal %>"
+                      data-keterangan="<%= r.keterangan %>">
+                      Ubah
+                    </button>
+                    <form method="POST" action="/transaksi/<%= r.id %>/delete" data-confirm="Hapus transaksi <%= r.kode_transaksi %>? Aksi ini tercatat di audit trail.">
+                      <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+
+  <section class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 class="sheet-title">Riwayat perubahan (audit trail)</h2>
+        <p class="sheet-sub">Catatan 8 aktivitas terbaru pada modul kas dan pengajuan.</p>
+      </div>
+    </div>
+    <% if (auditLogs.length === 0) { %>
+      <div class="empty-state"><p>Belum ada catatan audit.</p></div>
+    <% } else { %>
+      <div class="sheet-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Pelaku</th>
+              <th>Aksi</th>
+              <th>Ringkasan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% auditLogs.forEach((a) => { %>
+              <tr>
+                <td class="num"><%= String(a.created_at).slice(0, 16) %></td>
+                <td><%= a.pelaku %></td>
+                <td>
+                  <span class="status-tag tag-neutral">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <%= a.aksi %>
+                  </span>
+                </td>
+                <td><%= a.ringkasan %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+</div>
+
+<dialog id="dialog-edit-tx" aria-labelledby="edit-tx-title">
+  <div class="dialog-head">
+    <h2 id="edit-tx-title" class="sheet-title" data-dialog-title>Ubah transaksi</h2>
+    <button type="button" class="btn btn-secondary btn-sm" data-dialog-close aria-label="Tutup dialog">Tutup</button>
+  </div>
+  <form method="POST" action="" class="dialog-body">
+    <div class="form-grid form-grid-single">
+      <div class="field">
+        <label for="edit-tx-tanggal">Tanggal transaksi</label>
+        <input type="date" id="edit-tx-tanggal" name="tanggal" data-field="tanggal" required>
+      </div>
+      <div class="field">
+        <label for="edit-tx-ket">Keterangan</label>
+        <input type="text" id="edit-tx-ket" name="keterangan" data-field="keterangan" required>
+      </div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-secondary" data-dialog-close>Batal</button>
+      <button type="submit" class="btn btn-primary">Simpan perubahan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dialog-nota" aria-labelledby="nota-title">
+  <div class="dialog-head">
+    <h2 id="nota-title" class="sheet-title" data-dialog-title>Bukti nota</h2>
+    <button type="button" class="btn btn-secondary btn-sm" data-dialog-close aria-label="Tutup dialog">Tutup</button>
+  </div>
+  <div class="dialog-body">
+    <img data-field="nota_src" src="" alt="Foto nota transaksi" class="nota-img">
+  </div>
+</dialog>
+<%- include('partials/shell-end') %>
