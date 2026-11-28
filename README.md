@@ -35,8 +35,8 @@ Proyek ini disusun untuk Tugas Final Proyek Mata Kuliah **Sistem Informasi Manaj
 1. Buka **XAMPP Control Panel**, lalu jalankan layanan **MySQL** (`Start`).
 2. Clone repositori dan masuk ke direktori proyek:
    ```powershell
-   git clone <URL_REPO_ANDA>
-   cd <NAMA_FOLDER_REPO>
+   git clone https://github.com/Junggerhut/sim-mushola-asysyifa.git
+   cd sim-mushola-asysyifa
    ```
 3. Install dependensi Node.js:
    ```powershell
