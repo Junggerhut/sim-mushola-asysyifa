@@ -6,7 +6,10 @@ const { DB_CONFIG } = require('./pool');
 
 async function runSeed() {
   const schemaPath = path.join(__dirname, 'schema.sql');
-  const schemaSql = fs.readFileSync(schemaPath, 'utf8');
+  const rawSql = fs.readFileSync(schemaPath, 'utf8');
+  const tableSql = rawSql
+    .replace(/CREATE DATABASE IF NOT EXISTS[\s\S]*?;\s*/i, '')
+    .replace(/USE\s+`?[\w-]+`?\s*;\s*/i, '');
 
   const conn = await mysql.createConnection({
     host: DB_CONFIG.host,
@@ -18,8 +21,15 @@ async function runSeed() {
   });
 
   try {
-    await conn.query(schemaSql);
+    try {
+      await conn.query(
+        `CREATE DATABASE IF NOT EXISTS \`${DB_CONFIG.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+      );
+    } catch (_err) {
+      // Abaikan jika managed database (seperti Railway) sudah membuat database sebelumnya
+    }
     await conn.query(`USE \`${DB_CONFIG.database}\``);
+    await conn.query(tableSql);
 
     await conn.query('SET FOREIGN_KEY_CHECKS = 0');
     for (const table of [
@@ -188,6 +198,18 @@ async function runSeed() {
   }
 }
 
+async function ensureSeeded() {
+  const { pool } = require('./pool');
+  try {
+    const [rows] = await pool.query('SELECT COUNT(*) AS cnt FROM users');
+    if (Number(rows[0].cnt || 0) > 0) return false;
+  } catch (_err) {
+    // Tabel belum dibuat, lanjutkan seed awal
+  }
+  await runSeed();
+  return true;
+}
+
 if (require.main === module) {
   runSeed().catch((err) => {
     console.error('Gagal menjalankan seed:', err);
@@ -195,4 +217,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runSeed };
+module.exports = { runSeed, ensureSeeded };

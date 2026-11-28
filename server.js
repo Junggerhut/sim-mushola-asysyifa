@@ -3,6 +3,7 @@ const express = require('express');
 const session = require('express-session');
 const helmet = require('helmet');
 const { attachLocals } = require('./middleware/auth');
+const { ensureSeeded } = require('./db/seed');
 
 const publicRoutes = require('./routes/public');
 const dashboardRoutes = require('./routes/dashboard');
@@ -15,6 +16,7 @@ const usersRoutes = require('./routes/users');
 
 function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
 
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
@@ -86,10 +88,17 @@ function createApp() {
 
 if (require.main === module) {
   const port = Number(process.env.PORT || 3000);
-  const app = createApp();
-  app.listen(port, () => {
-    console.log(`SIM Mushola Asy-Syifa berjalan di http://localhost:${port}`);
-  });
+  ensureSeeded()
+    .then(() => {
+      const app = createApp();
+      app.listen(port, '0.0.0.0', () => {
+        console.log(`SIM Mushola Asy-Syifa berjalan di http://localhost:${port}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Gagal menyiapkan database saat startup:', err);
+      process.exit(1);
+    });
 }
 
 module.exports = { createApp };
